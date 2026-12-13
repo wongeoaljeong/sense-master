@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e293b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sense Master - Animal Sensory Arcade</title>
+<style>
+  :root {
+    --bg: #fefce8;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+    --text: #0f172a;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #fef9c3 0%, #e0f2fe 100%);
+    color: var(--text);
+    display: flex; justify-content: center; align-items: center; min-height: 100vh;
+  }
+  #app {
+    width: 100%; max-width: 440px; height: 100vh; max-height: 820px;
+    background: var(--card); box-shadow: 0 14px 38px rgba(15, 23, 42, 0.14);
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  header {
+    padding: 13px 16px; background: #1e293b; color: #fff;
+    display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 800;
+    gap: 6px;
+  }
+  .header-right {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hearts { letter-spacing: 1px; font-size: 17px; }
+  .lang-select {
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+    color: #fff; border-radius: 12px; padding: 5px 8px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; outline: none;
+  }
+  .lang-select option { background: #1e293b; color: #fff; }
+  .sound-btn {
+    background: rgba(255,255,255,0.14); border: none; color: #fff;
+    width: 34px; height: 34px; border-radius: 50%; font-size: 16px;
+    display: flex; justify-content: center; align-items: center; cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .sound-btn:hover { background: rgba(255,255,255,0.25); }
+  .sound-btn:active { transform: scale(0.92); }
+
+  main {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 18px; text-align: center;
+  }
+  .guide-box {
+    background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .stage-badge {
+    display: inline-block; background: var(--primary); color: #fff;
+    padding: 4px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 700; margin-bottom: 4px;
+  }
+  h2 { margin: 4px 0; font-size: 21px; color: #0f172a; }
+  p.desc { margin: 0; font-size: 15px; color: #334155; word-break: keep-all; font-weight: 600; line-height: 1.4; }
+
+  #game-area {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    position: relative; margin: 10px 0; width: 100%;
+  }
+  canvas {
+    border-radius: 20px; background: #f8fafc; box-shadow: inset 0 0 14px rgba(0,0,0,0.06);
+    touch-action: none; max-width: 100%;
+  }
+
+  /* 게임 1: 컬러 헌터 */
+  .grid-box { display: grid; gap: 10px; width: 100%; max-width: 330px; aspect-ratio: 1/1; }
+  .tile {
+    border-radius: 16px; cursor: pointer; transition: transform 0.1s;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    display: flex; justify-content: center; align-items: center;
+  }
+  .tile:hover { filter: brightness(1.05); }
+  .tile:active { transform: scale(0.93); }
+
+  /* 게임 2: 동물 짝꿍 찾기 */
+  .shape-target-box {
+    background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 18px;
+    padding: 8px 24px; margin-bottom: 12px; display: flex; flex-direction: column; align-items: center;
+  }
+  .shape-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 320px; }
+  .shape-btn {
+    background: #fff; border: 2px solid #cbd5e1; border-radius: 18px; height: 102px;
+    display: flex; justify-content: center; align-items: center; cursor: pointer;
+    box-shadow: 0 4px 0 #cbd5e1; transition: transform 0.1s, border-color 0.15s;
+  }
+  .shape-btn:hover { border-color: var(--primary); background: #f8fafc; }
+  .shape-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #cbd5e1; }
+
+  /* 게임 3: 번개 반응 */
+  .reaction-box {
+    width: 100%; max-width: 320px; height: 226px; border-radius: 24px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    color: #fff; font-size: 21px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12); transition: background 0.12s, transform 0.1s;
+    padding: 16px;
+  }
+  .reaction-box:active { transform: scale(0.98); }
+
+  /* 게임 5: 멜로디 에코 */
+  .piano-box { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: 100%; max-width: 320px; }
+  .pad {
+    height: 120px; border-radius: 20px; font-size: 18px; font-weight: 800; color: #fff;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px;
+    cursor: pointer; opacity: 0.78; transition: all 0.12s; box-shadow: 0 6px 0 rgba(0,0,0,0.18);
+  }
+  .pad.active { opacity: 1; transform: scale(1.06); box-shadow: 0 0 26px currentColor; }
+
+  /* 게임 6: 메트로놈 */
+  .pond-wrap {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    background: #e0f2fe; border: 2px solid #bae6fd; border-radius: 24px;
+    padding: 26px 14px; width: 100%; max-width: 340px;
+  }
+  .lily-pad {
+    width: 68px; height: 68px; border-radius: 50%; background: #86efac;
+    border: 3px solid #22c55e; display: flex; justify-content: center; align-items: center;
+    transition: all 0.12s; position: relative;
+  }
+  .lily-pad.target { background: #fef9c3; border: 3px dashed #f59e0b; }
+  .lily-pad.lit { background: #4ade80; transform: scale(1.14); box-shadow: 0 0 16px rgba(34, 197, 94, 0.6); }
+  .lily-pad.hit { background: #10b981; border: 3px solid #059669; transform: scale(1.16); }
+
+  /* 게임 7: 마음속 3초 */
+  .bear-timer-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    background: #fffbeb; border: 2px solid #fde68a; border-radius: 22px;
+    padding: 18px 30px;
+  }
+  .timer-display {
+    font-size: 40px; font-weight: 900; color: #b45309;
+    background: #ffffff; border: 3px solid #fcd34d; border-radius: 16px;
+    padding: 12px 26px;
+  }
+
+  /* 액션 버튼 */
+  .btn {
+    width: 100%; padding: 17px; border: none; border-radius: 16px;
+    font-size: 19px; font-weight: 800; cursor: pointer; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 5px 0 #1d4ed8; }
+
+  #feedback {
+    position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 21px; font-weight: 900; padding: 14px 22px; border-radius: 20px;
+    background: rgba(15, 23, 42, 0.92); color: #fff; pointer-events: none;
+    opacity: 0; transition: opacity 0.2s; z-index: 25; white-space: nowrap;
+  }
+
+  .overlay {
+    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.86);
+    display: flex; justify-content: center; align-items: center; padding: 20px; z-index: 30;
+  }
+  .modal {
+    background: #fff; width: 100%; border-radius: 26px; padding: 22px 18px; text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+  }
+  .modal-top-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .offline-pill {
+    font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 12px;
+    background: #dcfce7; color: #15803d;
+  }
+  .modal-lang-select {
+    background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #0f172a;
+    border-radius: 12px; padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .animal-banner {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 8px;
+  }
+  .best-record-box {
+    background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;
+    padding: 8px 12px; margin-bottom: 16px; font-size: 13.5px; color: #475569; font-weight: 700;
+  }
+  .age-result { font-size: 46px; font-weight: 900; color: var(--primary); margin: 4px 0; }
+  .animal-rank-badge {
+    display: inline-block; background: #fef3c7; color: #b45309; border: 2px solid #fcd34d;
+    padding: 6px 16px; border-radius: 20px; font-size: 14.5px; font-weight: 800; margin-bottom: 10px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div>LV.<span id="ui-level">1</span></div>
+    <div><span id="ui-score-label">점수</span>: <span id="ui-score">0</span></div>
+    <div class="header-right">
+      <div class="hearts" id="ui-hearts">❤️❤️❤️</div>
+      <select id="header-lang" class="lang-select" aria-label="Language" onchange="changeLanguage(this.value)">
+        <option value="ko">🇰🇷 KO</option>
+        <option value="en">🇺🇸 EN</option>
+        <option value="ja">🇯🇵 JA</option>
+        <option value="zh">🇨🇳 ZH</option>
+        <option value="es">🇪🇸 ES</option>
+        <option value="fr">🇫🇷 FR</option>
+      </select>
+      <button id="sound-toggle" class="sound-btn" title="Sound" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="guide-box">
+      <span class="stage-badge" id="ui-category">1. 시지각 훈련</span>
+      <h2 id="ui-title">컬러 헌터</h2>
+      <p class="desc" id="ui-desc">혼자만 색깔이 다른 동물 발자국을 찾으세요!</p>
+    </div>
+
+    <div id="game-area"></div>
+
+    <button id="main-action-btn" class="btn btn-primary hidden">클릭하기!</button>
+  </main>
+
+  <div id="feedback">성공! +980점</div>
+
+  <!-- 시작 모달 -->
+  <div id="start-modal" class="overlay">
+    <div class="modal">
+      <div class="modal-top-bar">
+        <span class="offline-pill" id="offline-status">● 오프라인 플레이 지원</span>
+        <select id="modal-lang" class="modal-lang-select" aria-label="Language" onchange="changeLanguage(this.value)">
+          <option value="ko">🇰🇷 한국어</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="ja">🇯🇵 日本語</option>
+          <option value="zh">🇨🇳 中文</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="fr">🇫🇷 Français</option>
+        </select>
+      </div>
+      <div class="animal-banner" id="start-animal-banner"></div>
+      <span class="stage-badge" id="start-badge">무료 동물 친구 감각 트레이닝</span>
+      <h1 id="start-title" style="font-size:29px; margin:8px 0;">센스 마스터</h1>
+      <p id="start-desc" style="color:#475569; line-height:1.55; margin-bottom:14px; font-size:15px;">
+        귀여운 동물 친구들과 함께 즐기는<br><strong>8가지 감각 훈련 아케이드</strong>입니다.<br>
+        <span style="font-size:13px; color:#2563eb;">(PC: 마우스 클릭 또는 스페이스바 지원)</span>
+      </p>
+      <div class="best-record-box" id="best-record-text">최고 기록: LV.1 | 0점</div>
+      <button class="btn btn-primary" id="start-btn" onclick="startGame()">동물 친구들과 시작하기 ▶</button>
+    </div>
+  </div>
+
+  <!-- 게임 오버 모달 -->
+  <div id="gameover-modal" class="overlay hidden">
+    <div class="modal">
+      <span class="stage-badge" id="over-badge" style="background:var(--danger);">훈련 완료</span>
+      <div id="result-animal-icon" style="margin: 8px auto 2px; width: 88px; height: 88px;"></div>
+      <div class="animal-rank-badge" id="result-animal-title">날쌘 치타 감각</div>
+      <h2 id="over-age-label" style="margin-top:4px; font-size:18px;">오늘의 감각 나이 결과</h2>
+      <div class="age-result" id="final-age">24세</div>
+      <p id="over-stats" style="color:#475569; margin-bottom:20px; font-size:15px;">
+        도달 레벨: <strong>LV.<span id="final-lv">1</span></strong> &nbsp;|&nbsp; 평균 점수: <strong><span id="final-avg">0</span>점</strong>
+      </p>
+      <button class="btn btn-primary" id="return-btn" onclick="returnToStart()">처음으로 돌아가기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 0. 6개국어 다국어 사전 (KO, EN, JA, ZH, ES, FR)
+// ==========================================
+const I18N = {
+  ko: {
+    title: '센스 마스터',
+    score: '점수',
+    offlineReady: '● 오프라인 플레이 지원',
+    offlineMode: '● 오프라인 모드 작동 중',
+    startBadge: '무료 동물 친구 감각 트레이닝',
+    startDesc: '귀여운 동물 친구들과 함께 즐기는<br><strong>8가지 감각 훈련 아케이드</strong>입니다.<br><span style="font-size:13px; color:#2563eb;">(PC: 마우스 클릭 또는 스페이스바 지원)</span>',
+    startBtn: '동물 친구들과 시작하기 ▶',
+    bestRecord: (lv, sc) => `최고 기록: LV.${lv} | ${sc.toLocaleString()}점`,
+    overBadge: '훈련 완료',
+    overAgeLabel: '오늘의 감각 나이 결과',
+    ageUnit: (age) => `${age}세`,
+    overStats: (lv, avg) => `도달 레벨: <strong>LV.${lv}</strong> &nbsp;|&nbsp; 평균 점수: <strong>${avg.toLocaleString()}점</strong>`,
+    returnBtn: '처음으로 돌아가기',
+    successDefault: (pts) => `성공! +${pts}점`,
+    failDefault: '아쉽습니다! 하트 -1',
+    secUnit: '초',
+    animals: { chick: '병아리', cat: '고양이', parrot: '앵무새', dog: '강아지', rabbit: '토끼', penguin: '펭귄' },
+    ranks: {
+      cheetah: '번개 같은 치타 감각',
+      fox: '영리한 여우 감각',
+      dog: '다정한 리트리버 감각',
+      owl: '지혜로운 부엉이 감각'
+    },
+    s1: { cat: '1. 시지각 훈련', title: '발자국 컬러 헌터', desc: '혼자만 색깔이 살짝 다른 동물 발자국을 찾으세요!', fail: '다른 색깔 발자국이 아닙니다!' },
+    s2: { cat: '2. 공간·인지 훈련', title: '동물 짝꿍 찾기', desc: '고개를 갸우뚱한 같은 동물 친구를 고르세요!', target: (name) => `찾아야 할 친구: ${name}`, ok: (name) => `정답! 귀여운 ${name} 발견!`, fail: (picked, target) => `${picked}입니다! ${target}를 찾으세요.` },
+    s3: { cat: '3. 순발력 훈련', title: '치타의 번개 반응', desc: '거북이가 치타로 변하는 순간 즉시 누르세요!', wait: '거북이 낮잠 중...', waitSub: '초록색 치타가 나타나면 클릭!', go: '치타 출발! 지금 누르세요! ⚡', btn: '치타가 나타나면 클릭!', ok: (rt, pts) => `치타 속도 ${rt}ms! +${pts}점`, fail: '거북이가 자고 있어요! 치타를 기다리세요.' },
+    s4: { cat: '4. 동체시력 훈련', title: '다람쥐 도토리 캐치', desc: '통통 뛰는 다람쥐가 중앙 황금 도토리에 올 때 멈추세요!', btn: '도토리 잡기 멈춤! 🐿️', ok: (pts) => `도토리 획득! +${pts}점`, fail: '다람쥐가 도토리를 지나쳤습니다!' },
+    s5: { cat: '5. 청각·기억 훈련', title: '숲속 동물 합창단', desc: '동물 친구들이 노래하는 순서를 기억해 따라 누르세요!', notes: ['병아리 (도)', '고양이 (미)', '강아지 (솔)', '앵무새 (시)'], ok: '합창단 화음 성공!', fail: '노래 순서가 틀렸습니다!' },
+    s6: { cat: '6. 리듬감 훈련', title: '개구리 연못 점프', desc: '1·2·3 연잎 박자에 맞춰 4번째 황금 연잎에 착지하세요!', jump: '점프!', btn: '4번째 연잎 착지! 🐸', ok: (ms) => `완벽 착지! 오차 ${ms}ms`, failLate: '개구리가 연못에 빠졌습니다!', failBeat: '점프 박자가 맞지 않았습니다!' },
+    s7: { cat: '7. 시간감각 훈련', title: '아기 곰의 꿀단지', desc: '버튼을 꾹 눌러 꿀을 채우다가 정확히 3.00초에 떼세요!', hint: '1.2초 이후에는 아기 곰이 눈을 가려 숫자가 숨겨집니다!', btn: '꾹 눌렀다가 3초에 떼기 🐻', ok: (t, pts) => `꿀단지 완성! ${t}초 (+${pts}점)`, fail: (t) => `${t}초 (목표: 3.00초)` },
+    s8: { cat: '8. 정밀제어 훈련', title: '펭귄 얼음 낚시', desc: '파란 물결 원이 주황색 얼음 구멍과 겹칠 때 멈추세요!', btn: '얼음 구멍 맞추기 멈춤! 🐧', ok: (pts) => `대어 낚시 성공! +${pts}점`, fail: '얼음 구멍 크기가 어긋났습니다!' }
+  },
+  en: {
+    title: 'Sense Master',
+    score: 'Score',
+    offlineReady: '● Offline Play Ready',
+    offlineMode: '● Offline Mode Active',
+    startBadge: 'Free Animal Sensory Training',
+    startDesc: 'Enjoy <strong>8 sensory training mini-games</strong><br>with adorable animal friends!<br><span style="font-size:13px; color:#2563eb;">(PC: Mouse Click or Spacebar supported)</span>',
+    startBtn: 'Play with Animals ▶',
+    bestRecord: (lv, sc) => `Best Record: LV.${lv} | ${sc.toLocaleString()} pts`,
+    overBadge: 'Training Complete',
+    overAgeLabel: 'Your Sensory Age Result',
+    ageUnit: (age) => `${age} yrs`,
+    overStats: (lv, avg) => `Reached: <strong>LV.${lv}</strong> &nbsp;|&nbsp; Avg Score: <strong>${avg.toLocaleString()}</strong>`,
+    returnBtn: 'Back to Start',
+    successDefault: (pts) => `Great! +${pts} pts`,
+    failDefault: 'Oops! Heart -1',
+    secUnit: 's',
+    animals: { chick: 'Chick', cat: 'Cat', parrot: 'Parrot', dog: 'Dog', rabbit: 'Rabbit', penguin: 'Penguin' },
+    ranks: {
+      cheetah: 'Lightning Cheetah Sense',
+      fox: 'Clever Fox Sense',
+      dog: 'Friendly Retriever Sense',
+      owl: 'Wise Owl Sense'
+    },
+    s1: { cat: '1. Visual Perception', title: 'Paw Color Hunter', desc: 'Tap the animal paw print with a slightly different color!', fail: 'Not the different paw color!' },
+    s2: { cat: '2. Spatial Recognition', title: 'Animal Twin Match', desc: 'Find the matching animal friend even when tilted!', target: (name) => `Find Friend: ${name}`, ok: (name) => `Found cute ${name}!`, fail: (picked, target) => `That's ${picked}! Find ${target}.` },
+    s3: { cat: '3. Reflex Speed', title: 'Cheetah Lightning Reflex', desc: 'Tap immediately when the turtle turns into a cheetah!', wait: 'Turtle is napping...', waitSub: 'Tap when the green cheetah appears!', go: 'Cheetah GO! Tap now! ⚡', btn: 'Tap on Cheetah!', ok: (rt, pts) => `Cheetah speed ${rt}ms! +${pts}`, fail: 'Too early! Wait for the cheetah.' },
+    s4: { cat: '4. Dynamic Vision', title: 'Squirrel Acorn Catch', desc: 'Stop the hopping squirrel right at the golden acorn!', btn: 'Catch Acorn! 🐿️', ok: (pts) => `Acorn caught! +${pts}`, fail: 'The squirrel missed the acorn!' },
+    s5: { cat: '5. Auditory Memory', title: 'Forest Animal Choir', desc: 'Remember the singing order and tap the animals!', notes: ['Chick (Do)', 'Cat (Mi)', 'Dog (Sol)', 'Parrot (Ti)'], ok: 'Choir harmony complete!', fail: 'Wrong singing order!' },
+    s6: { cat: '6. Rhythm Sense', title: 'Frog Pond Jump', desc: 'Follow beats 1-2-3 and land on the 4th golden lily pad!', jump: 'Jump!', btn: 'Land on 4th Pad! 🐸', ok: (ms) => `Perfect landing! ±${ms}ms`, failLate: 'The frog fell into the pond!', failBeat: 'Off the rhythm beat!' },
+    s7: { cat: '7. Time Perception', title: 'Baby Bear Honey Pot', desc: 'Hold the button to fill honey and release at 3.00s!', hint: 'Numbers hide after 1.2s as Baby Bear covers its eyes!', btn: 'Hold & Release at 3.00s 🐻', ok: (t, pts) => `Honey Pot Full! ${t}s (+${pts})`, fail: (t) => `${t}s (Target: 3.00s)` },
+    s8: { cat: '8. Precision Control', title: 'Penguin Ice Fishing', desc: 'Stop when the blue ripple matches the orange ice hole!', btn: 'Stop Ice Ring! 🐧', ok: (pts) => `Big catch! +${pts}`, fail: 'The ring size missed the hole!' }
+  },
+  ja: {
+    title: 'センスマスター',
+    score: 'スコア',
+    offlineReady: '● オフライン対応',
+    offlineMode: '● オフラインモード中',
+    startBadge: '無料・動物感覚トレーニング',
+    startDesc: 'かわいい動物たちと一緒に楽しむ<br><strong>8種類の感覚トレーニング</strong>です。<br><span style="font-size:13px; color:#2563eb;">(PC: マウスクリック・スペースキー対応)</span>',
+    startBtn: '動物たちとスタート ▶',
+    bestRecord: (lv, sc) => `最高記録: LV.${lv} | ${sc.toLocaleString()}点`,
+    overBadge: 'トレーニング完了',
+    overAgeLabel: '今日の感覚年齢結果',
+    ageUnit: (age) => `${age}歳`,
+    overStats: (lv, avg) => `到達レベル: <strong>LV.${lv}</strong> &nbsp;|&nbsp; 平均スコア: <strong>${avg.toLocaleString()}点</strong>`,
+    returnBtn: '最初に戻る',
+    successDefault: (pts) => `成功！ +${pts}点`,
+    failDefault: '残念！ハート -1',
+    secUnit: '秒',
+    animals: { chick: 'ひよこ', cat: 'ねこ', parrot: 'オウム', dog: 'いぬ', rabbit: 'うさぎ', penguin: 'ペンギン' },
+    ranks: {
+      cheetah: '電光石火のチーター感覚',
+      fox: '賢いキツネ感覚',
+      dog: '優しいレトリバー感覚',
+      owl: '知恵あるフクロウ感覚'
+    },
+    s1: { cat: '1. 視覚トレーニング', title: '肉球カラーハンター', desc: '1つだけ色が少し違う肉球を見つけてください！', fail: '違う色の肉球ではありません！' },
+    s2: { cat: '2. 空間認知', title: '動物ペア探し', desc: '首をかしげた同じ動物を見つけてください！', target: (name) => `探す動物: ${name}`, ok: (name) => `正解！かわいい${name}発見！`, fail: (picked, target) => `${picked}です！${target}を探してね。` },
+    s3: { cat: '3. 瞬発力', title: 'チーターの稲妻反応', desc: 'カメがチーターに変わった瞬間に押してください！', wait: 'カメがお昼寝中...', waitSub: '緑のチーターが出たらクリック！', go: 'チーター出発！今すぐ押して！ ⚡', btn: 'チーターが出たらクリック！', ok: (rt, pts) => `反応速度 ${rt}ms！ +${pts}点`, fail: '早すぎます！チーターを待ってね。' },
+    s4: { cat: '4. 動体視力', title: 'リスのどんぐりキャッチ', desc: '跳ねるリスが中央の黄金どんぐりに来たら止めて！', btn: 'どんぐりキャッチ！ 🐿️', ok: (pts) => `どんぐり獲得！ +${pts}点`, fail: 'どんぐりを通り過ぎました！' },
+    s5: { cat: '5. 聴覚・記憶', title: '森の動物合唱団', desc: '動物たちが歌う順番を覚えて同じ順に押してね！', notes: ['ひよこ (ド)', 'ねこ (ミ)', 'いぬ (ソ)', 'オウム (シ)'], ok: '合唱のハーモニー成功！', fail: '歌う順番が違います！' },
+    s6: { cat: '6. リズム感', title: 'カエルの蓮の葉ジャンプ', desc: '1・2・3のリズムに合わせて4番目の葉に着地して！', jump: 'ジャンプ！', btn: '4番目の葉に着地！ 🐸', ok: (ms) => `完璧な着地！誤差 ${ms}ms`, failLate: 'カエルが池に落ちました！', failBeat: 'リズムが合いませんでした！' },
+    s7: { cat: '7. 時間感覚', title: 'こぐまのハチミツ壺', desc: 'ボタンを長押ししてぴったり3.00秒で離してね！', hint: '1.2秒後にこぐまが目隠しをして数字が隠れます！', btn: '長押しして3秒で離す 🐻', ok: (t, pts) => `ハチミツ完成！ ${t}秒 (+${pts}点)`, fail: (t) => `${t}秒 (目標: 3.00秒)` },
+    s8: { cat: '8. 精密コントロール', title: 'ペンギンの氷上釣り', desc: '青い波紋がオレンジの氷の穴と重なる時に止めて！', btn: '氷の穴に合わせてストップ！ 🐧', ok: (pts) => `大物釣り成功！ +${pts}点`, fail: '穴の大きさとずれました！' }
+  },
+  zh: {
+    title: '感官大师',
+    score: '分数',
+    offlineReady: '● 支持离线游玩',
+    offlineMode: '● 离线模式运行中',
+    startBadge: '免费动物朋友感官训练',
+    startDesc: '与可爱的动物朋友一起体验<br><strong>8种感官训练街机游戏</strong>！<br><span style="font-size:13px; color:#2563eb;">(电脑端支持鼠标点击或空格键)</span>',
+    startBtn: '和动物朋友开始 ▶',
+    bestRecord: (lv, sc) => `最高纪录: LV.${lv} | ${sc.toLocaleString()}分`,
+    overBadge: '训练完成',
+    overAgeLabel: '今日感官年龄结果',
+    ageUnit: (age) => `${age}岁`,
+    overStats: (lv, avg) => `达到等级: <strong>LV.${lv}</strong> &nbsp;|&nbsp; 平均分: <strong>${avg.toLocaleString()}分</strong>`,
+    returnBtn: '返回主菜单',
+    successDefault: (pts) => `成功！ +${pts}分`,
+    failDefault: '真遗憾！爱心 -1',
+    secUnit: '秒',
+    animals: { chick: '小鸡', cat: '小猫', parrot: '鹦鹉', dog: '小狗', rabbit: '兔子', penguin: '企鹅' },
+    ranks: {
+      cheetah: '闪电猎豹感官',
+      fox: '机智狐狸感官',
+      dog: '暖心金毛感官',
+      owl: '智慧猫头鹰感官'
+    },
+    s1: { cat: '1. 视觉训练', title: '脚印色彩猎人', desc: '找出唯一颜色略有不同的动物脚印！', fail: '不是这个颜色的脚印！' },
+    s2: { cat: '2. 空间认知', title: '寻找动物伙伴', desc: '找出歪着头但相同的动物朋友！', target: (name) => `寻找伙伴: ${name}`, ok: (name) => `答对了！找到可爱的${name}！`, fail: (picked, target) => `这是${picked}！请找${target}。` },
+    s3: { cat: '3. 反应速度', title: '猎豹闪电反应', desc: '乌龟变成猎豹的瞬间立刻点击！', wait: '乌龟午睡中...', waitSub: '出现绿色猎豹时点击！', go: '猎豹出发！快点击！ ⚡', btn: '猎豹出现时点击！', ok: (rt, pts) => `猎豹速度 ${rt}ms！ +${pts}分`, fail: '太心急了！请等猎豹出现。' },
+    s4: { cat: '4. 动态视力', title: '松鼠接橡果', desc: '跳动的小松鼠到达中央金橡果时停下！', btn: '接住橡果！ 🐿️', ok: (pts) => `获得橡果！ +${pts}分`, fail: '松鼠错过橡果了！' },
+    s5: { cat: '5. 听觉记忆', title: '森林动物合唱团', desc: '记住动物们唱歌的顺序并依次点击！', notes: ['小鸡 (Do)', '小猫 (Mi)', '小狗 (Sol)', '鹦鹉 (Ti)'], ok: '合唱团和声成功！', fail: '唱歌顺序不对哦！' },
+    s6: { cat: '6. 节奏感训练', title: '青蛙荷叶跳跃', desc: '跟着1·2·3节拍，在第4片金色荷叶精准着陆！', jump: '跳跃！', btn: '第4片荷叶着陆！ 🐸', ok: (ms) => `完美着陆！误差 ${ms}ms`, failLate: '青蛙掉进池塘了！', failBeat: '跳跃节拍不对！' },
+    s7: { cat: '7. 时间感训练', title: '小熊蜂蜜罐', desc: '长按按钮装蜂蜜，在刚好3.00秒时松开！', hint: '1.2秒后小熊会蒙上眼睛隐藏数字！', btn: '长按并在3秒时松开 🐻', ok: (t, pts) => `蜂蜜装满！ ${t}秒 (+${pts}分)`, fail: (t) => `${t}秒 (目标: 3.00秒)` },
+    s8: { cat: '8. 精准控制', title: '企鹅冰上垂钓', desc: '蓝色水波圆圈与橙色冰洞重合时停下！', btn: '对准冰洞停止！ 🐧', ok: (pts) => `钓到大鱼！ +${pts}分`, fail: '圆圈大小没对准冰洞！' }
+  },
+  es: {
+    title: 'Sense Master',
+    score: 'Puntos',
+    offlineReady: '● Listo sin conexión',
+    offlineMode: '● Modo sin conexión',
+    startBadge: 'Entrenamiento Sensorial Animal Gratis',
+    startDesc: 'Disfruta de <strong>8 minijuegos sensoriales</strong><br>con adorables amigos animales.<br><span style="font-size:13px; color:#2563eb;">(PC: Clic de ratón o barra espaciadora)</span>',
+    startBtn: 'Jugar con Animales ▶',
+    bestRecord: (lv, sc) => `Récord: LV.${lv} | ${sc.toLocaleString()} pts`,
+    overBadge: 'Entrenamiento Completo',
+    overAgeLabel: 'Tu Edad Sensorial',
+    ageUnit: (age) => `${age} años`,
+    overStats: (lv, avg) => `Nivel: <strong>LV.${lv}</strong> &nbsp;|&nbsp; Promedio: <strong>${avg.toLocaleString()}</strong>`,
+    returnBtn: 'Volver al Inicio',
+    successDefault: (pts) => `¡Genial! +${pts} pts`,
+    failDefault: '¡Ups! Corazón -1',
+    secUnit: 's',
+    animals: { chick: 'Pollito', cat: 'Gato', parrot: 'Loro', dog: 'Perro', rabbit: 'Conejo', penguin: 'Pingüino' },
+    ranks: {
+      cheetah: 'Sentido de Guepardo Veloz',
+      fox: 'Sentido de Zorro Astuto',
+      dog: 'Sentido de Retriever Amigable',
+      owl: 'Sentido de Búho Sabio'
+    },
+    s1: { cat: '1. Percepción Visual', title: 'Cazador de Huellas', desc: '¡Toca la huella de animal con un color ligeramente distinto!', fail: '¡No es la huella de otro color!' },
+    s2: { cat: '2. Reconocimiento Espacial', title: 'Pareja Animal', desc: '¡Encuentra el mismo animal aunque esté inclinado!', target: (name) => `Busca a: ${name}`, ok: (name) => `¡Encontraste al ${name}!`, fail: (picked, target) => `¡Es ${picked}! Busca a ${target}.` },
+    s3: { cat: '3. Reflejos Rápidos', title: 'Reflejo de Guepardo', desc: '¡Toca al instante cuando la tortuga cambie a guepardo!', wait: 'Tortuga durmiendo...', waitSub: '¡Toca cuando salga el guepardo verde!', go: '¡Guepardo YA! ¡Toca ahora! ⚡', btn: '¡Toca con el Guepardo!', ok: (rt, pts) => `¡Velocidad ${rt}ms! +${pts}`, fail: '¡Muy pronto! Espera al guepardo.' },
+    s4: { cat: '4. Visión Dinámica', title: 'Ardilla y Bellota', desc: '¡Detén a la ardilla justo en la bellota dorada!', btn: '¡Atrapar Bellota! 🐿️', ok: (pts) => `¡Bellota atrapada! +${pts}`, fail: '¡La ardilla pasó de largo!' },
+    s5: { cat: '5. Memoria Auditiva', title: 'Coro del Bosque', desc: '¡Recuerda el orden en que cantan y repítelo!', notes: ['Pollito (Do)', 'Gato (Mi)', 'Perro (Sol)', 'Loro (Si)'], ok: '¡Armonía perfecta!', fail: '¡Orden incorrecto!' },
+    s6: { cat: '6. Sentido del Ritmo', title: 'Salto de Rana', desc: '¡Sigue el ritmo 1-2-3 y aterriza en la 4ª hoja dorada!', jump: '¡Salta!', btn: '¡Aterrizar en 4ª hoja! 🐸', ok: (ms) => `¡Salto perfecto! ±${ms}ms`, failLate: '¡La rana cayó al estanque!', failBeat: '¡Fuera de ritmo!' },
+    s7: { cat: '7. Percepción del Tiempo', title: 'Miel del Osito', desc: '¡Mantén pulsado para llenar miel y suelta a los 3.00s!', hint: '¡Los números se ocultan tras 1.2s!', btn: 'Mantén y suelta a los 3.00s 🐻', ok: (t, pts) => `¡Miel lista! ${t}s (+${pts})`, fail: (t) => `${t}s (Meta: 3.00s)` },
+    s8: { cat: '8. Control de Precisión', title: 'Pesca del Pingüino', desc: '¡Detén la onda azul sobre el agujero de hielo naranja!', btn: '¡Detener Aro! 🐧', ok: (pts) => `¡Gran captura! +${pts}`, fail: '¡El aro no coincidió con el agujero!' }
+  },
+  fr: {
+    title: 'Sense Master',
+    score: 'Score',
+    offlineReady: '● Jouable hors ligne',
+    offlineMode: '● Mode hors ligne actif',
+    startBadge: 'Entraînement Sensoriel Animal Gratuit',
+    startDesc: 'Amusez-vous avec <strong>8 mini-jeux sensoriels</strong><br>entouré d’adorables animaux !<br><span style="font-size:13px; color:#2563eb;">(PC : Clic souris ou barre d’espace)</span>',
+    startBtn: 'Jouer avec les Animaux ▶',
+    bestRecord: (lv, sc) => `Record : LV.${lv} | ${sc.toLocaleString()} pts`,
+    overBadge: 'Entraînement Terminé',
+    overAgeLabel: 'Votre Âge Sensoriel',
+    ageUnit: (age) => `${age} ans`,
+    overStats: (lv, avg) => `Niveau : <strong>LV.${lv}</strong> &nbsp;|&nbsp; Moyenne : <strong>${avg.toLocaleString()}</strong>`,
+    returnBtn: 'Retour à l’accueil',
+    successDefault: (pts) => `Bravo ! +${pts} pts`,
+    failDefault: 'Dommage ! Cœur -1',
+    secUnit: 's',
+    animals: { chick: 'Poussin', cat: 'Chat', parrot: 'Perroquet', dog: 'Chien', rabbit: 'Lapin', penguin: 'Pingouin' },
+    ranks: {
+      cheetah: 'Sens du Guépard Éclair',
+      fox: 'Sens du Renard Rusé',
+      dog: 'Sens du Retriever Doux',
+      owl: 'Sens du Hibou Sage'
+    },
+    s1: { cat: '1. Perception Visuelle', title: 'Chasseur d’Empreintes', desc: 'Touchez l’empreinte d’animal d’une couleur légèrement différente !', fail: 'Ce n’est pas la bonne couleur !' },
+    s2: { cat: '2. Reconnaissance Spatiale', title: 'Duo d’Animaux', desc: 'Trouvez le même animal même s’il penche la tête !', target: (name) => `Cherchez : ${name}`, ok: (name) => `Bravo ! ${name} trouvé !`, fail: (picked, target) => `C’est ${picked} ! Cherchez ${target}.` },
+    s3: { cat: '3. Réflexes Rapides', title: 'Réflexe Guépard', desc: 'Touchez dès que la tortue devient un guépard !', wait: 'Tortue fait la sieste...', waitSub: 'Touchez quand le guépard vert apparaît !', go: 'Guépard PARTI ! Touchez ! ⚡', btn: 'Touchez au Guépard !', ok: (rt, pts) => `Vitesse ${rt}ms ! +${pts}`, fail: 'Trop tôt ! Attendez le guépard.' },
+    s4: { cat: '4. Vision Dynamique', title: 'Écureuil et Gland', desc: 'Arrêtez l’écureuil juste sur le gland doré !', btn: 'Attraper le Gland ! 🐿️', ok: (pts) => `Gland attrapé ! +${pts}`, fail: 'L’écureuil a dépassé le gland !' },
+    s5: { cat: '5. Mémoire Auditive', title: 'Chorale de la Forêt', desc: 'Mémorisez l’ordre du chant et répétez-le !', notes: ['Poussin (Do)', 'Chat (Mi)', 'Chien (Sol)', 'Perroquet (Si)'], ok: 'Harmonie réussie !', fail: 'Mauvais ordre de chant !' },
+    s6: { cat: '6. Sens du Rythme', title: 'Saut de Grenouille', desc: 'Suivez le rythme 1-2-3 et posez-vous sur le 4e nénuphar !', jump: 'Saute !', btn: 'Poser sur le 4e nénuphar ! 🐸', ok: (ms) => `Atterrissage parfait ! ±${ms}ms`, failLate: 'La grenouille est tombée à l’eau !', failBeat: 'Hors du rythme !' },
+    s7: { cat: '7. Perception du Temps', title: 'Miel de l’Ourson', desc: 'Maintenez appuyé et relâchez à 3,00s pile !', hint: 'Les chiffres disparaissent après 1,2s !', btn: 'Maintenir et relâcher à 3,00s 🐻', ok: (t, pts) => `Pot rempli ! ${t}s (+${pts})`, fail: (t) => `${t}s (Cible : 3,00s)` },
+    s8: { cat: '8. Contrôle de Précision', title: 'Pêche du Pingouin', desc: 'Arrêtez l’onde bleue sur le trou de glace orange !', btn: 'Arrêter l’anneau ! 🐧', ok: (pts) => `Belle prise ! +${pts}`, fail: 'L’anneau a manqué le trou !' }
+  }
+};
+
+let currentLang = localStorage.getItem('sense_master_lang') || (navigator.language || 'ko').slice(0, 2);
+if (!I18N[currentLang]) currentLang = 'en';
+
+function t() {
+  return I18N[currentLang] || I18N.en;
+}
+
+// ==========================================
+// 1. 단일 파일 오프라인 PWA (Manifest & Service Worker 등록)
+// ==========================================
+(function setupOfflinePWA() {
+  try {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#2563eb"/><circle cx="50" cy="54" r="32" fill="#fde047"/><circle cx="38" cy="48" r="4.5" fill="#1e293b"/><circle cx="62" cy="48" r="4.5" fill="#1e293b"/><polygon points="43,57 57,57 50,67" fill="#f97316"/></svg>`;
+    const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+    const manifest = {
+      name: 'Sense Master - Animal Sensory Arcade',
+      short_name: 'Sense Master',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#fefce8',
+      theme_color: '#1e293b',
+      icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(link);
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      const swCode = `
+        const CACHE = 'sense-master-offline-v1';
+        self.addEventListener('install', e => {
+          self.skipWaiting();
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+        });
+        self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.match(e.request).then(cached => {
+              const netFetch = fetch(e.request).then(res => {
+                if (res && res.status === 200) {
+                  const copy = res.clone();
+                  caches.open(CACHE).then(c => c.put(e.request, copy));
+                }
+                return res;
+              }).catch(() => cached);
+              return cached || netFetch;
+            })
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+  } catch (e) {}
+})();
+
+function updateNetworkStatus() {
+  const pill = document.getElementById('offline-status');
+  if (!pill) return;
+  if (navigator.onLine) {
+    pill.textContent = t().offlineReady;
+    pill.style.background = '#dcfce7';
+    pill.style.color = '#15803d';
+  } else {
+    pill.textContent = t().offlineMode;
+    pill.style.background = '#fef3c7';
+    pill.style.color = '#b45309';
+  }
+}
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+
+// ==========================================
+// 2. 동물 벡터 일러스트 라이브러리
+// ==========================================
+const ANIMAL_SVGS = {
+  chick: `
+    <path d="M44,18 Q50,8 54,18 Q60,10 60,20" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="50" cy="54" r="34" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+    <ellipse cx="22" cy="56" rx="8" ry="13" transform="rotate(-15 22 56)" fill="#facc15"/>
+    <ellipse cx="78" cy="56" rx="8" ry="13" transform="rotate(15 78 56)" fill="#facc15"/>
+    <circle cx="38" cy="48" r="4.5" fill="#1e293b"/>
+    <circle cx="62" cy="48" r="4.5" fill="#1e293b"/>
+    <circle cx="39.5" cy="46.5" r="1.5" fill="#fff"/>
+    <circle cx="63.5" cy="46.5" r="1.5" fill="#fff"/>
+    <circle cx="30" cy="57" r="5" fill="#fda4af" opacity="0.75"/>
+    <circle cx="70" cy="57" r="5" fill="#fda4af" opacity="0.75"/>
+    <polygon points="43,57 57,57 50,67" fill="#f97316"/>
+  `,
+  cat: `
+    <polygon points="20,42 26,12 46,30" fill="#fb923c" stroke="#ea580c" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="80,42 74,12 54,30" fill="#fb923c" stroke="#ea580c" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="24,38 28,18 41,30" fill="#fed7aa"/>
+    <polygon points="76,38 72,18 59,30" fill="#fed7aa"/>
+    <ellipse cx="50" cy="56" rx="34" ry="30" fill="#fdba74" stroke="#ea580c" stroke-width="3"/>
+    <circle cx="37" cy="51" r="4.5" fill="#1e293b"/>
+    <circle cx="63" cy="51" r="4.5" fill="#1e293b"/>
+    <circle cx="38.5" cy="49.5" r="1.5" fill="#fff"/>
+    <circle cx="64.5" cy="49.5" r="1.5" fill="#fff"/>
+    <polygon points="46,59 54,59 50,64" fill="#f43f5e"/>
+    <path d="M43,66 Q47,70 50,64 Q53,70 57,66" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="14" y1="54" x2="29" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+    <line x1="14" y1="62" x2="29" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+    <line x1="86" y1="54" x2="71" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+    <line x1="86" y1="62" x2="71" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+  `,
+  parrot: `
+    <path d="M46,16 Q50,6 56,16 Q64,8 62,19" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="50" cy="54" r="33" fill="#22c55e" stroke="#16a34a" stroke-width="3"/>
+    <circle cx="36" cy="48" r="9" fill="#ffffff"/>
+    <circle cx="64" cy="48" r="9" fill="#ffffff"/>
+    <circle cx="37" cy="48" r="4.5" fill="#0f172a"/>
+    <circle cx="63" cy="48" r="4.5" fill="#0f172a"/>
+    <circle cx="38.5" cy="46.5" r="1.5" fill="#fff"/>
+    <circle cx="64.5" cy="46.5" r="1.5" fill="#fff"/>
+    <path d="M41,56 Q50,51 59,56 Q57,72 50,74 Q43,72 41,56 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <path d="M43,65 Q50,69 57,65" fill="none" stroke="#ca8a04" stroke-width="2"/>
+  `,
+  dog: `
+    <ellipse cx="20" cy="50" rx="10" ry="22" transform="rotate(14 20 50)" fill="#92400e"/>
+    <ellipse cx="80" cy="50" rx="10" ry="22" transform="rotate(-14 80 50)" fill="#92400e"/>
+    <circle cx="50" cy="54" r="32" fill="#d97706" stroke="#92400e" stroke-width="3"/>
+    <ellipse cx="50" cy="64" rx="16" ry="13" fill="#fef3c7"/>
+    <circle cx="38" cy="47" r="4.5" fill="#1e293b"/>
+    <circle cx="62" cy="47" r="4.5" fill="#1e293b"/>
+    <circle cx="39.5" cy="45.5" r="1.5" fill="#fff"/>
+    <circle cx="63.5" cy="45.5" r="1.5" fill="#fff"/>
+    <ellipse cx="50" cy="59" rx="6" ry="4.5" fill="#1e293b"/>
+    <path d="M45,67 Q50,73 55,67" fill="none" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+  `,
+  rabbit: `
+    <ellipse cx="37" cy="24" rx="8" ry="20" transform="rotate(-8 37 24)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
+    <ellipse cx="63" cy="24" rx="8" ry="20" transform="rotate(8 63 24)" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
+    <ellipse cx="37" cy="24" rx="4" ry="14" transform="rotate(-8 37 24)" fill="#fbcfe8"/>
+    <ellipse cx="63" cy="24" rx="4" ry="14" transform="rotate(8 63 24)" fill="#fbcfe8"/>
+    <circle cx="50" cy="60" r="30" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+    <circle cx="38" cy="55" r="4.2" fill="#1e293b"/>
+    <circle cx="62" cy="55" r="4.2" fill="#1e293b"/>
+    <circle cx="39.5" cy="53.5" r="1.4" fill="#fff"/>
+    <circle cx="63.5" cy="53.5" r="1.4" fill="#fff"/>
+    <circle cx="30" cy="63" r="4.5" fill="#f9a8d4" opacity="0.75"/>
+    <circle cx="70" cy="63" r="4.5" fill="#f9a8d4" opacity="0.75"/>
+    <polygon points="46,62 54,62 50,67" fill="#f472b6"/>
+    <path d="M45,70 Q50,74 55,70" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+  `,
+  penguin: `
+    <circle cx="50" cy="54" r="34" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+    <path d="M26,56 C26,38 42,38 50,46 C58,38 74,38 74,56 C74,74 63,84 50,84 C37,84 26,74 26,56 Z" fill="#ffffff"/>
+    <circle cx="38" cy="50" r="4.5" fill="#0f172a"/>
+    <circle cx="62" cy="50" r="4.5" fill="#0f172a"/>
+    <circle cx="39.5" cy="48.5" r="1.5" fill="#fff"/>
+    <circle cx="63.5" cy="48.5" r="1.5" fill="#fff"/>
+    <ellipse cx="50" cy="60" rx="8" ry="5.5" fill="#f59e0b"/>
+  `,
+  turtle: `
+    <ellipse cx="22" cy="62" rx="12" ry="8" fill="#4ade80" stroke="#16a34a" stroke-width="2.5"/>
+    <circle cx="16" cy="58" r="3" fill="#0f172a"/>
+    <path d="M13,64 Q17,67 21,64" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="38" cy="76" rx="7" ry="6" fill="#22c55e"/>
+    <ellipse cx="72" cy="76" rx="7" ry="6" fill="#22c55e"/>
+    <path d="M26,68 C26,36 84,36 84,68 Z" fill="#15803d" stroke="#14532d" stroke-width="3"/>
+    <path d="M38,66 C38,46 72,46 72,66" fill="none" stroke="#86efac" stroke-width="2.5"/>
+    <line x1="55" y1="44" x2="55" y2="67" stroke="#86efac" stroke-width="2.5"/>
+    <text x="72" y="34" font-size="16" font-weight="bold" fill="#fff">zZ</text>
+  `,
+  cheetah: `
+    <circle cx="26" cy="28" r="9" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+    <circle cx="74" cy="28" r="9" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+    <circle cx="50" cy="54" r="33" fill="#fbbf24" stroke="#b45309" stroke-width="3"/>
+    <circle cx="30" cy="36" r="2.8" fill="#451a03"/>
+    <circle cx="70" cy="36" r="2.8" fill="#451a03"/>
+    <circle cx="24" cy="46" r="2.5" fill="#451a03"/>
+    <circle cx="76" cy="46" r="2.5" fill="#451a03"/>
+    <circle cx="37" cy="48" r="4.8" fill="#0f172a"/>
+    <circle cx="63" cy="48" r="4.8" fill="#0f172a"/>
+    <circle cx="38.5" cy="46.5" r="1.6" fill="#fff"/>
+    <circle cx="64.5" cy="46.5" r="1.6" fill="#fff"/>
+    <path d="M37,54 Q35,63 32,68" fill="none" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M63,54 Q65,63 68,68" fill="none" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>
+    <polygon points="45,58 55,58 50,64" fill="#451a03"/>
+    <path d="M43,68 Q50,74 57,68" fill="none" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+  `,
+  frog: `
+    <circle cx="33" cy="30" r="12" fill="#4ade80" stroke="#16a34a" stroke-width="3"/>
+    <circle cx="67" cy="30" r="12" fill="#4ade80" stroke="#16a34a" stroke-width="3"/>
+    <circle cx="33" cy="30" r="6" fill="#ffffff"/>
+    <circle cx="67" cy="30" r="6" fill="#ffffff"/>
+    <circle cx="34" cy="30" r="3.5" fill="#0f172a"/>
+    <circle cx="66" cy="30" r="3.5" fill="#0f172a"/>
+    <ellipse cx="50" cy="58" rx="36" ry="27" fill="#4ade80" stroke="#16a34a" stroke-width="3"/>
+    <circle cx="28" cy="58" r="5" fill="#fda4af" opacity="0.8"/>
+    <circle cx="72" cy="58" r="5" fill="#fda4af" opacity="0.8"/>
+    <path d="M34,62 Q50,74 66,62" fill="none" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+  `,
+  bear: `
+    <circle cx="24" cy="28" r="11" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+    <circle cx="76" cy="28" r="11" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+    <circle cx="24" cy="28" r="5.5" fill="#fde68a"/>
+    <circle cx="76" cy="28" r="5.5" fill="#fde68a"/>
+    <circle cx="50" cy="55" r="33" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+    <ellipse cx="50" cy="63" rx="15" ry="12" fill="#fef3c7"/>
+    <circle cx="37" cy="47" r="4.5" fill="#1e293b"/>
+    <circle cx="63" cy="47" r="4.5" fill="#1e293b"/>
+    <circle cx="38.5" cy="45.5" r="1.5" fill="#fff"/>
+    <circle cx="64.5" cy="45.5" r="1.5" fill="#fff"/>
+    <ellipse cx="50" cy="58" rx="5.5" ry="4" fill="#451a03"/>
+    <path d="M44,65 Q50,71 56,65" fill="none" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+  `,
+  fox: `
+    <polygon points="18,46 24,12 46,30" fill="#ea580c" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="82,46 76,12 54,30" fill="#ea580c" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M16,54 C16,28 84,28 84,54 C84,74 50,86 50,86 C50,86 16,74 16,54 Z" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+    <path d="M18,56 C28,56 42,66 50,84 C32,78 20,68 18,56 Z" fill="#fff7ed"/>
+    <path d="M82,56 C72,56 58,66 50,84 C68,78 80,68 82,56 Z" fill="#fff7ed"/>
+    <circle cx="36" cy="50" r="4.5" fill="#0f172a"/>
+    <circle cx="64" cy="50" r="4.5" fill="#0f172a"/>
+    <circle cx="50" cy="68" r="4.5" fill="#0f172a"/>
+  `,
+  owl: `
+    <polygon points="22,30 28,14 42,26" fill="#6366f1"/>
+    <polygon points="78,30 72,14 58,26" fill="#6366f1"/>
+    <circle cx="50" cy="55" r="33" fill="#4f46e5" stroke="#312e81" stroke-width="3"/>
+    <circle cx="37" cy="48" r="12" fill="#ffffff"/>
+    <circle cx="63" cy="48" r="12" fill="#ffffff"/>
+    <circle cx="37" cy="48" r="5.5" fill="#0f172a"/>
+    <circle cx="63" cy="48" r="5.5" fill="#0f172a"/>
+    <circle cx="39" cy="46" r="1.8" fill="#fff"/>
+    <circle cx="65" cy="46" r="1.8" fill="#fff"/>
+    <polygon points="45,56 55,56 50,65" fill="#f59e0b"/>
+  `
+};
+
+function renderAnimalSVG(key, size = 64, extraStyle = '') {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="${extraStyle}">${ANIMAL_SVGS[key] || ''}</svg>`;
+}
+
+document.getElementById('start-animal-banner').innerHTML =
+  renderAnimalSVG('chick', 52) +
+  renderAnimalSVG('cat', 52) +
+  renderAnimalSVG('dog', 52) +
+  renderAnimalSVG('rabbit', 52);
+
+// ==========================================
+// 3. Web Audio API 오르골/마림바 사운드 & BGM 엔진
+// ==========================================
+let audioCtx = null;
+let soundEnabled = true;
+let bgmTimer = null;
+let bgmStep = 0;
+let bgmPausedForStage = false;
+
+const BGM_NOTES = [
+  523.25, 659.25, 783.99, 987.77, 1174.66, 987.77, 783.99, 659.25,
+  440.00, 523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 523.25,
+  349.23, 440.00, 523.25, 659.25, 783.99, 659.25, 523.25, 440.00,
+  392.00, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33, 493.88
+];
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioCtx = new AudioContextClass();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playBellTone(freq, duration = 0.45, volume = 0.14, delay = 0) {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime + delay;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const overtoneGain = audioCtx.createGain();
+    overtoneGain.gain.setValueAtTime(0.18, now);
+    osc2.connect(overtoneGain);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc1.connect(gain);
+    overtoneGain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + duration);
+    osc2.stop(now + duration);
+  } catch (e) {}
+}
+
+function playTone(freq, duration = 0.25, type = 'sine', volume = 0.18) {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  } catch (e) {}
+}
+
+function startBGM() {
+  stopBGM();
+  if (!soundEnabled) return;
+  bgmTimer = setInterval(() => {
+    if (!soundEnabled || bgmPausedForStage) return;
+    const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+    const vol = (bgmStep % 4 === 0) ? 0.055 : 0.036;
+    playBellTone(freq, 0.75, vol, 0);
+    bgmStep++;
+  }, 420);
+}
+
+function stopBGM() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('sound-toggle');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) {
+    initAudio();
+    playBellTone(587.33, 0.3, 0.12);
+    if (!bgmTimer && document.getElementById('start-modal').classList.contains('hidden')) {
+      startBGM();
+    }
+  } else {
+    stopBGM();
+  }
+}
+
+function playClickSound() {
+  playBellTone(659.25, 0.2, 0.1);
+}
+
+function playSuccessSound() {
+  playBellTone(523.25, 0.35, 0.15, 0.00);
+  playBellTone(659.25, 0.35, 0.15, 0.08);
+  playBellTone(783.99, 0.40, 0.16, 0.16);
+  playBellTone(1046.50, 0.65, 0.18, 0.24);
+}
+
+function playFailSound() {
+  playTone(311.13, 0.22, 'triangle', 0.15);
+  setTimeout(() => playTone(233.08, 0.35, 'triangle', 0.15), 140);
+}
+
+function playGameOverMelody() {
+  playBellTone(783.99, 0.45, 0.14, 0.00);
+  playBellTone(659.25, 0.45, 0.14, 0.18);
+  playBellTone(587.33, 0.45, 0.14, 0.36);
+  playBellTone(523.25, 0.90, 0.16, 0.54);
+}
+
+// ==========================================
+// 4. 전역 게임 상태 및 다국어 반영
+// ==========================================
+let state = {
+  level: 1,
+  score: 0,
+  hearts: 3,
+  stageScores: [],
+  animId: null,
+  timers: [],
+  isTransitioning: false,
+  lastResult: null
+};
+
+const gameArea = document.getElementById('game-area');
+const actionBtn = document.getElementById('main-action-btn');
+
+function getBestRecord() {
+  return {
+    lv: Number(localStorage.getItem('sense_master_best_lv') || 1),
+    score: Number(localStorage.getItem('sense_master_best_score') || 0)
+  };
+}
+
+function saveBestRecord(lv, score) {
+  const best = getBestRecord();
+  if (lv > best.lv) localStorage.setItem('sense_master_best_lv', String(lv));
+  if (score > best.score) localStorage.setItem('sense_master_best_score', String(score));
+  refreshBestRecordUI();
+}
+
+function refreshBestRecordUI() {
+  const best = getBestRecord();
+  document.getElementById('best-record-text').textContent = t().bestRecord(best.lv, best.score);
+}
+
+function applyLanguageUI() {
+  const d = t();
+  document.documentElement.lang = currentLang;
+  document.title = `${d.title} - Animal Sensory Arcade`;
+  document.getElementById('header-lang').value = currentLang;
+  document.getElementById('modal-lang').value = currentLang;
+
+  document.getElementById('ui-score-label').textContent = d.score;
+  document.getElementById('start-badge').textContent = d.startBadge;
+  document.getElementById('start-title').textContent = d.title;
+  document.getElementById('start-desc').innerHTML = d.startDesc;
+  document.getElementById('start-btn').textContent = d.startBtn;
+  document.getElementById('over-badge').textContent = d.overBadge;
+  document.getElementById('over-age-label').textContent = d.overAgeLabel;
+  document.getElementById('return-btn').textContent = d.returnBtn;
+
+  updateNetworkStatus();
+  refreshBestRecordUI();
+
+  if (state.lastResult && !document.getElementById('gameover-modal').classList.contains('hidden')) {
+    const { rankKey, senseAge, lv, avg } = state.lastResult;
+    document.getElementById('result-animal-title').textContent = d.ranks[rankKey];
+    document.getElementById('final-age').textContent = d.ageUnit(senseAge);
+    document.getElementById('over-stats').innerHTML = d.overStats(lv, avg);
+  }
+}
+
+function changeLanguage(lang) {
+  if (!I18N[lang]) return;
+  currentLang = lang;
+  localStorage.setItem('sense_master_lang', lang);
+  playClickSound();
+  applyLanguageUI();
+
+  // 인게임 진행 중이라면 현재 스테이지 텍스트도 즉시 새 언어로 갱신
+  if (document.getElementById('start-modal').classList.contains('hidden') &&
+      document.getElementById('gameover-modal').classList.contains('hidden') &&
+      !state.isTransitioning) {
+    loadStage();
+  }
+}
+
+// 키보드(스페이스바/엔터) 지원
+let keyDownHandler = null;
+let keyUpHandler = null;
+let isKeyPressed = false;
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (isKeyPressed) return;
+    isKeyPressed = true;
+
+    if (!document.getElementById('start-modal').classList.contains('hidden')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+    if (!document.getElementById('gameover-modal').classList.contains('hidden')) {
+      e.preventDefault();
+      returnToStart();
+      return;
+    }
+    if (!actionBtn.classList.contains('hidden')) {
+      e.preventDefault();
+      if (keyDownHandler) keyDownHandler();
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    isKeyPressed = false;
+    if (!actionBtn.classList.contains('hidden') && keyUpHandler) {
+      e.preventDefault();
+      keyUpHandler();
+    }
+  }
+});
+
+// ==========================================
+// 5. 유틸리티 및 게임 흐름 제어
+// ==========================================
+function clearTimers() {
+  if (state.animId) {
+    cancelAnimationFrame(state.animId);
+    state.animId = null;
+  }
+  state.timers.forEach(id => clearTimeout(id));
+  state.timers = [];
+  keyDownHandler = null;
+  keyUpHandler = null;
+  actionBtn.onmousedown = null;
+  actionBtn.onmouseup = null;
+  actionBtn.ontouchstart = null;
+  actionBtn.ontouchend = null;
+  actionBtn.onclick = null;
+  actionBtn.classList.add('hidden');
+}
+
+function addTimer(fn, delay) {
+  const id = setTimeout(fn, delay);
+  state.timers.push(id);
+  return id;
+}
+
+function updateHUD() {
+  document.getElementById('ui-level').textContent = state.level;
+  document.getElementById('ui-score').textContent = state.score.toLocaleString();
+  document.getElementById('ui-hearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🤍'.repeat(Math.max(0, 3 - state.hearts));
+}
+
+function showFeedback(text, isSuccess = true) {
+  const fb = document.getElementById('feedback');
+  fb.textContent = text;
+  fb.style.background = isSuccess ? 'rgba(16, 185, 129, 0.95)' : 'rgba(239, 68, 68, 0.95)';
+  fb.style.opacity = '1';
+  setTimeout(() => { fb.style.opacity = '0'; }, 900);
+}
+
+function setStageHeader(cat, title, desc) {
+  document.getElementById('ui-category').textContent = cat;
+  document.getElementById('ui-title').textContent = title;
+  document.getElementById('ui-desc').textContent = desc;
+}
+
+function bindPrimaryAction(label, onDown, onUp = null) {
+  actionBtn.textContent = label;
+  actionBtn.classList.remove('hidden');
+
+  if (onUp) {
+    keyDownHandler = onDown;
+    keyUpHandler = onUp;
+    actionBtn.onmousedown = (e) => { e.preventDefault(); onDown(); };
+    actionBtn.onmouseup = (e) => { e.preventDefault(); onUp(); };
+    actionBtn.ontouchstart = (e) => { e.preventDefault(); onDown(); };
+    actionBtn.ontouchend = (e) => { e.preventDefault(); onUp(); };
+  } else {
+    keyDownHandler = onDown;
+    actionBtn.onclick = onDown;
+  }
+}
+
+function startGame() {
+  initAudio();
+  playClickSound();
+  clearTimers();
+
+  state.level = 1;
+  state.score = 0;
+  state.hearts = 3;
+  state.stageScores = [];
+  state.isTransitioning = false;
+  state.lastResult = null;
+  bgmStep = 0;
+  bgmPausedForStage = false;
+
+  document.getElementById('start-modal').classList.add('hidden');
+  document.getElementById('gameover-modal').classList.add('hidden');
+  updateHUD();
+  startBGM();
+  loadStage();
+}
+
+function returnToStart() {
+  playClickSound();
+  clearTimers();
+  stopBGM();
+  bgmPausedForStage = false;
+  state.level = 1;
+  state.score = 0;
+  state.hearts = 3;
+  state.stageScores = [];
+  state.isTransitioning = false;
+  updateHUD();
+  gameArea.innerHTML = '';
+  document.getElementById('gameover-modal').classList.add('hidden');
+  document.getElementById('start-modal').classList.remove('hidden');
+  refreshBestRecordUI();
+}
+
+function handleStageSuccess(points, customMsg = null) {
+  if (state.isTransitioning) return;
+  state.isTransitioning = true;
+  clearTimers();
+
+  const finalPts = Math.max(100, Math.round(points));
+  state.score += finalPts;
+  state.stageScores.push(finalPts);
+  saveBestRecord(state.level, state.score);
+  updateHUD();
+  playSuccessSound();
+  showFeedback(customMsg || t().successDefault(finalPts), true);
+
+  addTimer(() => {
+    state.level++;
+    saveBestRecord(state.level, state.score);
+    updateHUD();
+    state.isTransitioning = false;
+    loadStage();
+  }, 1050);
+}
+
+function handleStageFail(reason = null) {
+  if (state.isTransitioning) return;
+  state.isTransitioning = true;
+  clearTimers();
+
+  state.hearts--;
+  state.stageScores.push(0);
+  updateHUD();
+  playFailSound();
+  showFeedback(reason || t().failDefault, false);
+
+  addTimer(() => {
+    if (state.hearts <= 0) {
+      triggerGameOver();
+    } else {
+      state.isTransitioning = false;
+      loadStage();
+    }
+  }, 1100);
+}
+
+function triggerGameOver() {
+  bgmPausedForStage = true;
+  playGameOverMelody();
+  saveBestRecord(state.level, state.score);
+
+  const avg = state.stageScores.length
+    ? Math.round(state.stageScores.reduce((a, b) => a + b, 0) / state.stageScores.length)
+    : 0;
+
+  const rawAge = 68 - (state.level * 2.2) - (avg / 45);
+  const senseAge = Math.max(18, Math.min(75, Math.round(rawAge)));
+
+  let rankKey = 'owl';
+  if (senseAge <= 29) rankKey = 'cheetah';
+  else if (senseAge <= 44) rankKey = 'fox';
+  else if (senseAge <= 59) rankKey = 'dog';
+
+  state.lastResult = { rankKey, senseAge, lv: state.level, avg };
+
+  document.getElementById('result-animal-icon').innerHTML = renderAnimalSVG(rankKey, 84);
+  document.getElementById('result-animal-title').textContent = t().ranks[rankKey];
+  document.getElementById('final-age').textContent = t().ageUnit(senseAge);
+  document.getElementById('over-stats').innerHTML = t().overStats(state.level, avg);
+  document.getElementById('gameover-modal').classList.remove('hidden');
+}
+
+// ==========================================
+// 6. 8가지 동물 감각 훈련 미니게임
+// ==========================================
+function loadStage() {
+  clearTimers();
+  gameArea.innerHTML = '';
+  const mode = (state.level - 1) % 8;
+  const difficulty = Math.floor((state.level - 1) / 8) + 1;
+
+  bgmPausedForStage = (mode === 4 || mode === 5);
+
+  switch (mode) {
+    case 0: stageColorHunter(difficulty); break;
+    case 1: stageAnimalMatch(difficulty); break;
+    case 2: stageCheetahReaction(difficulty); break;
+    case 3: stageSquirrelAcorn(difficulty); break;
+    case 4: stageAnimalChoir(difficulty); break;
+    case 5: stageFrogMetronome(difficulty); break;
+    case 6: stageBearHoneyTimer(difficulty); break;
+    case 7: stagePenguinIceRing(difficulty); break;
+  }
+}
+
+/* [1] 동물 발자국 컬러 헌터 */
+function stageColorHunter(diff) {
+  const s = t().s1;
+  setStageHeader(s.cat, s.title, s.desc);
+  const gridSize = Math.min(5, 2 + diff);
+  const total = gridSize * gridSize;
+  const answerIdx = Math.floor(Math.random() * total);
+
+  const hue = Math.floor(Math.random() * 360);
+  const sat = 68;
+  const baseLight = 52;
+  const delta = Math.max(5, 18 - diff * 3);
+  const targetLight = baseLight + (Math.random() > 0.5 ? delta : -delta);
+
+  const grid = document.createElement('div');
+  grid.className = 'grid-box';
+  grid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+
+  const startTime = performance.now();
+  for (let i = 0; i < total; i++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.style.background = `hsl(${hue}, ${sat}%, ${i === answerIdx ? targetLight : baseLight}%)`;
+    tile.innerHTML = `<svg width="34" height="34" viewBox="0 0 100 100" style="opacity:0.32">
+      <circle cx="50" cy="64" r="18" fill="#fff"/>
+      <circle cx="28" cy="40" r="8" fill="#fff"/>
+      <circle cx="43" cy="28" r="8" fill="#fff"/>
+      <circle cx="57" cy="28" r="8" fill="#fff"/>
+      <circle cx="72" cy="40" r="8" fill="#fff"/>
+    </svg>`;
+    tile.onclick = () => {
+      if (i === answerIdx) {
+        const elapsed = (performance.now() - startTime) / 1000;
+        handleStageSuccess(Math.max(400, 1000 - elapsed * 120));
+      } else {
+        handleStageFail(s.fail);
+      }
+    };
+    grid.appendChild(tile);
+  }
+  gameArea.appendChild(grid);
+}
+
+/* [2] 동물 짝꿍 찾기 */
+function stageAnimalMatch(diff) {
+  const s = t().s2;
+  const names = t().animals;
+  setStageHeader(s.cat, s.title, s.desc);
+  const animalKeys = ['chick', 'cat', 'parrot', 'dog', 'rabbit', 'penguin'];
+
+  const shuffled = [...animalKeys].sort(() => Math.random() - 0.5);
+  const targetKey = shuffled[0];
+  const options = shuffled.slice(0, 4).sort(() => Math.random() - 0.5);
+
+  const targetBox = document.createElement('div');
+  targetBox.className = 'shape-target-box';
+  targetBox.innerHTML = `
+    <span style="font-size:13px; color:#b45309; font-weight:800; margin-bottom:2px;">${s.target(names[targetKey])}</span>
+    ${renderAnimalSVG(targetKey, 76)}
+  `;
+  gameArea.appendChild(targetBox);
+
+  const optGrid = document.createElement('div');
+  optGrid.className = 'shape-options';
+  const startTime = performance.now();
+  const tiltAngles = [-24, -12, 12, 24, -30, 30];
+
+  options.forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'shape-btn';
+    const rot = tiltAngles[Math.floor(Math.random() * tiltAngles.length)];
+    btn.innerHTML = renderAnimalSVG(key, 72, `transform:rotate(${rot}deg)`);
+    btn.onclick = () => {
+      if (key === targetKey) {
+        const elapsed = (performance.now() - startTime) / 1000;
+        handleStageSuccess(Math.max(450, 1000 - elapsed * 130), s.ok(names[targetKey]));
+      } else {
+        handleStageFail(s.fail(names[key], names[targetKey]));
+      }
+    };
+    optGrid.appendChild(btn);
+  });
+  gameArea.appendChild(optGrid);
+}
+
+/* [3] 번개 반응 (거북이 -> 치타) */
+function stageCheetahReaction(diff) {
+  const s = t().s3;
+  setStageHeader(s.cat, s.title, s.desc);
+  const box = document.createElement('div');
+  box.className = 'reaction-box';
+  box.style.background = '#ef4444';
+  box.innerHTML = `
+    ${renderAnimalSVG('turtle', 94)}
+    <div style="margin-top:6px;">${s.wait}</div>
+    <div style="font-size:14px; margin-top:4px; opacity:0.9;">${s.waitSub}</div>
+  `;
+  gameArea.appendChild(box);
+
+  let ready = false;
+  let greenTime = 0;
+
+  const waitMs = 1400 + Math.random() * 2000;
+  addTimer(() => {
+    ready = true;
+    greenTime = performance.now();
+    box.style.background = '#10b981';
+    box.innerHTML = `
+      ${renderAnimalSVG('cheetah', 94)}
+      <div style="margin-top:6px;">${s.go}</div>
+    `;
+    playBellTone(880, 0.25, 0.16);
+  }, waitMs);
+
+  const onTrigger = () => {
+    if (!ready) {
+      handleStageFail(s.fail);
+    } else {
+      const rt = Math.round(performance.now() - greenTime);
+      const pts = Math.max(300, 1050 - rt);
+      handleStageSuccess(pts, s.ok(rt, pts));
+    }
+  };
+
+  box.onclick = onTrigger;
+  bindPrimaryAction(s.btn, onTrigger);
+}
+
+/* [4] 동체시력 훈련 (다람쥐 도토리 캐치) */
+function stageSquirrelAcorn(diff) {
+  const s = t().s4;
+  setStageHeader(s.cat, s.title, s.desc);
+  const canvas = document.createElement('canvas');
+  canvas.width = 340;
+  canvas.height = 175;
+  gameArea.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  let pos = 35;
+  let dir = 1;
+  const speed = 3.4 + diff * 1.1;
+  const zoneWidth = Math.max(38, 80 - diff * 10);
+  const centerX = canvas.width / 2;
+
+  function drawSquirrel(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.ellipse(-14, 2, 11, 16, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.arc(2, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-4, -14, 5, 0, Math.PI * 2);
+    ctx.arc(7, -14, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.arc(8, 3, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(6, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAcorn(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 11, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 13, 6, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#dcfce7';
+    ctx.beginPath();
+    ctx.roundRect(18, 72, 304, 48, 24);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(centerX - zoneWidth / 2, 72, zoneWidth, 48);
+
+    drawAcorn(centerX, 38);
+
+    pos += dir * speed;
+    if (pos >= 302) { pos = 302; dir = -1; }
+    if (pos <= 38) { pos = 38; dir = 1; }
+    const bounceY = 96 - Math.abs(Math.sin(pos * 0.08)) * 8;
+
+    drawSquirrel(pos, bounceY);
+    state.animId = requestAnimationFrame(draw);
+  }
+  draw();
+
+  bindPrimaryAction(s.btn, () => {
+    const dist = Math.abs(pos - centerX);
+    if (dist <= zoneWidth / 2 + 6) {
+      const accuracy = Math.round((1 - dist / (zoneWidth / 2 + 6)) * 400 + 600);
+      handleStageSuccess(accuracy, s.ok(accuracy));
+    } else {
+      handleStageFail(s.fail);
+    }
+  });
+}
+
+/* [5] 멜로디 에코 (숲속 동물 합창단) */
+function stageAnimalChoir(diff) {
+  const s = t().s5;
+  setStageHeader(s.cat, s.title, s.desc);
+  const choir = [
+    { key: 'chick', label: s.notes[0], bg: '#f59e0b', freq: 523.25 },
+    { key: 'cat', label: s.notes[1], bg: '#3b82f6', freq: 659.25 },
+    { key: 'dog', label: s.notes[2], bg: '#10b981', freq: 783.99 },
+    { key: 'parrot', label: s.notes[3], bg: '#ec4899', freq: 987.77 }
+  ];
+
+  const seqLen = Math.min(6, 2 + diff);
+  const sequence = Array.from({ length: seqLen }, () => Math.floor(Math.random() * 4));
+  let userStep = 0;
+  let canInput = false;
+
+  const box = document.createElement('div');
+  box.className = 'piano-box';
+  const pads = [];
+
+  choir.forEach((c, idx) => {
+    const pad = document.createElement('div');
+    pad.className = 'pad';
+    pad.style.background = c.bg;
+    pad.innerHTML = `${renderAnimalSVG(c.key, 62)}<span style="font-size:14px;">${c.label}</span>`;
+    pad.onclick = () => {
+      if (!canInput) return;
+      flashPad(idx);
+      if (sequence[userStep] === idx) {
+        userStep++;
+        if (userStep >= sequence.length) {
+          canInput = false;
+          handleStageSuccess(700 + seqLen * 60, s.ok);
+        }
+      } else {
+        canInput = false;
+        handleStageFail(s.fail);
+      }
+    };
+    box.appendChild(pad);
+    pads.push(pad);
+  });
+  gameArea.appendChild(box);
+
+  function flashPad(idx) {
+    const p = pads[idx];
+    p.classList.add('active');
+    playBellTone(choir[idx].freq, 0.45, 0.18);
+    addTimer(() => p.classList.remove('active'), 260);
+  }
+
+  sequence.forEach((padIdx, step) => {
+    addTimer(() => {
+      flashPad(padIdx);
+      if (step === sequence.length - 1) {
+        addTimer(() => { canInput = true; }, 400);
+      }
+    }, 550 + step * 520);
+  });
+}
+
+/* [6] 메트로놈 (개구리 연못 점프) */
+function stageFrogMetronome(diff) {
+  const s = t().s6;
+  setStageHeader(s.cat, s.title, s.desc);
+  const pondWrap = document.createElement('div');
+  pondWrap.className = 'pond-wrap';
+  const pads = [];
+
+  for (let i = 0; i < 4; i++) {
+    const d = document.createElement('div');
+    d.className = 'lily-pad' + (i === 3 ? ' target' : '');
+    if (i === 3) {
+      d.innerHTML = `<span style="font-size:11.5px; font-weight:800; color:#b45309;">${s.jump}</span>`;
+    }
+    pondWrap.appendChild(d);
+    pads.push(d);
+  }
+  gameArea.appendChild(pondWrap);
+
+  const beatInterval = Math.max(460, 720 - diff * 55);
+  const startTime = performance.now() + 350;
+  const targetTime = startTime + beatInterval * 3;
+  const beatNotes = [523.25, 659.25, 783.99];
+
+  [0, 1, 2].forEach(i => {
+    addTimer(() => {
+      if (i > 0) pads[i - 1].innerHTML = '';
+      pads[i].classList.add('lit');
+      pads[i].innerHTML = renderAnimalSVG('frog', 52);
+      playBellTone(beatNotes[i], 0.3, 0.16);
+    }, 350 + i * beatInterval);
+  });
+
+  addTimer(() => {
+    handleStageFail(s.failLate);
+  }, 350 + beatInterval * 3 + 420);
+
+  bindPrimaryAction(s.btn, () => {
+    const diffMs = Math.abs(performance.now() - targetTime);
+    if (diffMs <= 210) {
+      pads[2].innerHTML = '';
+      pads[3].classList.add('hit');
+      pads[3].innerHTML = renderAnimalSVG('frog', 54);
+      playBellTone(1046.50, 0.45, 0.18);
+      const pts = Math.max(500, Math.round(1000 - diffMs * 2));
+      handleStageSuccess(pts, s.ok(Math.round(diffMs)));
+    } else {
+      handleStageFail(s.failBeat);
+    }
+  });
+}
+
+/* [7] 마음속 3초 (아기 곰의 꿀단지) */
+function stageBearHoneyTimer(diff) {
+  const s = t().s7;
+  const sec = t().secUnit;
+  setStageHeader(s.cat, s.title, s.desc);
+  const wrap = document.createElement('div');
+  wrap.className = 'bear-timer-wrap';
+  wrap.innerHTML = renderAnimalSVG('bear', 74);
+
+  const display = document.createElement('div');
+  display.className = 'timer-display';
+  display.textContent = `0.00${sec}`;
+  wrap.appendChild(display);
+  gameArea.appendChild(wrap);
+
+  const hint = document.createElement('p');
+  hint.style.color = '#64748b';
+  hint.style.fontSize = '13.5px';
+  hint.style.marginTop = '8px';
+  hint.textContent = s.hint;
+  gameArea.appendChild(hint);
+
+  let holdStart = 0;
+  let holding = false;
+
+  const onHoldStart = () => {
+    if (holding) return;
+    holding = true;
+    holdStart = performance.now();
+    playBellTone(523.25, 0.35, 0.14);
+
+    function tick() {
+      if (!holding) return;
+      const elapsed = (performance.now() - holdStart) / 1000;
+      if (elapsed < 1.2) {
+        display.textContent = elapsed.toFixed(2) + sec;
+      } else {
+        display.textContent = `🍯 ?.??${sec}`;
+      }
+      state.animId = requestAnimationFrame(tick);
+    }
+    tick();
+  };
+
+  const onHoldEnd = () => {
+    if (!holding) return;
+    holding = false;
+    cancelAnimationFrame(state.animId);
+
+    const elapsed = (performance.now() - holdStart) / 1000;
+    const formatted = elapsed.toFixed(2);
+    display.textContent = formatted + sec;
+    const error = Math.abs(3.0 - elapsed);
+    const tolerance = Math.max(0.28, 0.55 - diff * 0.06);
+
+    if (error <= tolerance) {
+      const pts = Math.max(500, Math.round(1000 - error * 1100));
+      handleStageSuccess(pts, s.ok(formatted, pts));
+    } else {
+      handleStageFail(s.fail(formatted));
+    }
+  };
+
+  bindPrimaryAction(s.btn, onHoldStart, onHoldEnd);
+}
+
+/* [8] 밸런스 링 (펭귄 얼음 낚시) */
+function stagePenguinIceRing(diff) {
+  const s = t().s8;
+  setStageHeader(s.cat, s.title, s.desc);
+  const canvas = document.createElement('canvas');
+  canvas.width = 280;
+  canvas.height = 280;
+  canvas.style.background = '#e0f2fe';
+  gameArea.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  const cx = 140, cy = 140;
+  const targetR = 88;
+  let r = 28;
+  let grow = 1;
+  const speed = 1.6 + diff * 0.45;
+
+  function drawMiniPenguin(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 3, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-6, -3, 2.5, 0, Math.PI * 2);
+    ctx.arc(6, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, 280, 280);
+
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, targetR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    drawMiniPenguin(cx, cy);
+
+    r += grow * speed;
+    if (r >= 126) { r = 126; grow = -1; }
+    if (r <= 26) { r = 26; grow = 1; }
+
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    state.animId = requestAnimationFrame(draw);
+  }
+  draw();
+
+  bindPrimaryAction(s.btn, () => {
+    const gap = Math.abs(r - targetR);
+    const allowedGap = Math.max(9, 18 - diff * 2);
+    if (gap <= allowedGap) {
+      const pts = Math.max(550, Math.round(1000 - gap * 25));
+      handleStageSuccess(pts, s.ok(pts));
+    } else {
+      handleStageFail(s.fail);
+    }
+  });
+}
+
+// 초기 언어 UI 적용
+applyLanguageUI();
+</script>
+</body>
+</html>
